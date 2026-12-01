@@ -592,8 +592,6 @@ def _process_all_users_once(
                 else (lambda _s, _c, _p, **_options: NOT_DOWNLOADED)
             )
 
-            )
-
             # Use core_single_run since we've disabled watch at this level
             logger.info(f"Processing user: {user_config.username}")
             result = core_single_run(
