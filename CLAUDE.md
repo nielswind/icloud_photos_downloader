@@ -88,3 +88,10 @@ Tests use **VCR.py** cassettes in `tests/vcr_cassettes/` to record/replay HTTP i
 ## Changelog
 
 Update `CHANGELOG.md` (Unreleased section) for every PR. Releases happen weekly on Fridays when changes are present.
+
+
+## AI Code tools
+
+The rules for AI coding tools are in [AGENTS.md](AGENTS.md); please follow them.
+
+@AGENTS.md
