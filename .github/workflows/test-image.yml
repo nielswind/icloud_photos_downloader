@@ -1,0 +1,48 @@
+# Only for testing a branch from the fork; not meant for a pull request.
+# Builds the amd64 image the same way as build-package.yml and pushes it to the fork's ghcr.io.
+name: Test Image
+
+on:
+  push:
+    branches:
+      - 'tmp/docker-image'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    if: github.repository_owner != 'icloud-photos-downloader'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: docker/setup-buildx-action@v4
+
+    - name: Build binaries
+      run: |
+        docker buildx build --platform linux/amd64 --provenance=false \
+          --output type=local,dest=dist -f Dockerfile.build-musl .
+        version=$(scripts/get_version)
+        mv dist/icloud "dist/icloud-${version}-linux-musl-amd64"
+        mv dist/icloudpd "dist/icloudpd-${version}-linux-musl-amd64"
+
+    - name: Build image
+      run: |
+        image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/icloud_photos_downloader:webui-password-notification"
+        echo "IMAGE=$image" >> "$GITHUB_ENV"
+        docker buildx build --platform linux/amd64 --provenance=false --load -t "$image" .
+
+    - name: Check that the image starts
+      run: |
+        docker run --rm "$IMAGE" icloudpd --version
+        docker run --rm "$IMAGE" icloudpd --help > /dev/null
+
+    - name: Push image
+      env:
+        TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        docker push "$IMAGE"
