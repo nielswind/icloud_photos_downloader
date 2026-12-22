@@ -26,10 +26,14 @@ Sådan laver du et Docker-image fra din egen fork (`nvwin`) til din egen maskine
    ```
    git switch release-nw
    git pull nvwin release-nw
-   git fetch origin
-   git merge origin/master      # ny version af projektet
-   git merge <din-branch>       # egne rettelser
+   git fetch origin --tags
+   git merge v1.37.0            # ny release af projektet
+   git merge <din-branch>       # nye egne rettelser, hvis der er nogen
    ```
+
+   Rettelser, der allerede er merget ind, bliver liggende og skal ikke merges igen. Er en branch blevet rebaset, efter at den blev merget, så hent kun de nye commits med `git cherry-pick <commit>`; ellers kommer de gamle med to gange.
+
+   Er en af dine rettelser kommet med i projektet, og giver den konflikter, så vælg projektets version.
 
 2. Kør kontrollerne:
 
@@ -44,6 +48,8 @@ Sådan laver du et Docker-image fra din egen fork (`nvwin`) til din egen maskine
    git tag nw-1.36.2-1
    git push nvwin nw-1.36.2-1
    ```
+
+   **Brug aldrig `git push nvwin --tags`.** Det sender også projektets `v*`-tags til forken og kan starte projektets release-workflow der.
 
 4. Følg bygningen under [Actions](https://github.com/nielswind/icloud_photos_downloader/actions) ("Release NW Image"). Den tager et par minutter.
 
