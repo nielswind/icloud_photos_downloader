@@ -58,5 +58,13 @@ jobs:
         TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-        docker push "$REPO:$GITHUB_REF_NAME"
-        docker push "$REPO:latest"
+        # ghcr.io sometimes ends an upload with "unknown blob"; a new try only sends what is missing
+        push() {
+          for wait in 10 30 60 0; do
+            docker push "$1" && return
+            sleep "$wait"
+          done
+          return 1
+        }
+        push "$REPO:$GITHUB_REF_NAME"
+        push "$REPO:latest"
