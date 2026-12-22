@@ -7,6 +7,7 @@
 - fix: `--delete-list` matches files named with their size as suffix by `--file-match-policy name-size-dedup-with-suffix` (`IMG_0001-123456.JPG`), only when the suffix is the asset's own size [#1537](https://github.com/icloud-photos-downloader/icloud_photos_downloader/issues/1537)
 - chore: with `--log-level debug`, a listing that ends early now logs what iCloud returned on the page where it stopped (record types) and whether asking again found an asset or failed [#1562](https://github.com/icloud-photos-downloader/icloud_photos_downloader/issues/1562)
 - fix: with `--password-provider webui`, the notification email or script is now sent when the web UI starts waiting for the password; it used to be sent only after the password was entered. The email says what to enter in the web UI, and with `--mfa-provider webui` the code that follows no longer sends a second one
+- feat: set the environment variable `ICLOUDPD_WEBUI_URL` to the address of the web UI to get it as a link in the notification email
 
 ## 1.36.2 (2026-12-12)
 

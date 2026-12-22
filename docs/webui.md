@@ -26,6 +26,17 @@ With Docker, publish the port:
 docker run --rm -p 8080:8080 -v $(pwd)/Photos:/data icloudpd/icloudpd:latest icloudpd --username jappleseed@apple.com --directory /data --mfa-provider webui --password-provider webui
 ```
 
+(webui-notification-link)=
+## Link in the Notification Email
+
+`icloudpd` can [send an email](smtp-parameter) when it needs the password or the 2FA code. It doesn't know at which address you reach the web UI (that depends on the machine name, port mapping or reverse proxy), so set the environment variable `ICLOUDPD_WEBUI_URL` to have the address in the email, ready to click:
+
+```
+docker run --rm -p 8080:8080 -e ICLOUDPD_WEBUI_URL=http://nas.local:8080 -v $(pwd)/Photos:/data icloudpd/icloudpd:latest icloudpd --username jappleseed@apple.com --directory /data --mfa-provider webui --password-provider webui --smtp-username jappleseed@gmail.com --smtp-password app-password
+```
+
+The address is added as is, including `http://` or `https://`. Without the variable the email has no link. The variable doesn't change where the web server listens.
+
 (webui-security)=
 ## Security
 

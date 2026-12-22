@@ -922,6 +922,10 @@ code 2 without doing anything. The rejected combinations are listed with each op
     [`--notification-email`](notification-email-parameter) is set. When both the password and
     the code are entered in the web UI, one email is sent, before the password.
 
+    Set the environment variable `ICLOUDPD_WEBUI_URL` to the address where you open the web UI,
+    e.g. `http://nas.local:8080`, to get it as a link in the email; see
+    [Link in the Notification Email](webui-notification-link).
+
     - `--smtp-username`, `--smtp-password`: account for the SMTP server. `icloudpd` logs in
       only when both are set.
     - `--smtp-host`: default `smtp.gmail.com`.

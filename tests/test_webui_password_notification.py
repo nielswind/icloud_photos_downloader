@@ -122,6 +122,7 @@ class SignInFromCommandLineTestCase(TestCase):
             return 0
 
         with (
+            mock.patch.dict("os.environ", {"ICLOUDPD_WEBUI_URL": "http://nas.local:8080"}),
             mock.patch("icloudpd.base.core_single_run", side_effect=sign_in),
             mock.patch("smtplib.SMTP") as smtp,
             mock.patch("icloudpd.base.time.sleep") as sleep,
@@ -138,6 +139,7 @@ class SignInFromCommandLineTestCase(TestCase):
 
         self.assertEqual(len(emails_before_password), 1)
         self.assertIn("Password needed", emails_before_password[0])
+        self.assertTrue(emails_before_password[0].endswith("\n\nhttp://nas.local:8080"))
 
 
 class NotificationTextTestCase(TestCase):
@@ -174,6 +176,17 @@ class NotificationTextTestCase(TestCase):
 
     def test_code_in_console(self) -> None:
         self.assertIn("run the script manually", self._email())
+
+    def test_webui_url_is_on_its_own_line(self) -> None:
+        for kwargs in ({"password_needed": True}, {"webui": True}, {}):
+            with self.subTest(kwargs):
+                email = self._email(webui_url=" https://photos.example.com/ ", **kwargs)
+                self.assertTrue(email.endswith(".\n\nhttps://photos.example.com/"))
+
+    def test_no_webui_url(self) -> None:
+        for url in (None, "", " "):
+            with self.subTest(url=url):
+                self.assertTrue(self._email(webui=True, webui_url=url).endswith("web UI."))
 
     def test_failed_notification_does_not_stop_the_sign_in(self) -> None:
         with mock.patch("smtplib.SMTP", side_effect=OSError("refused")):
