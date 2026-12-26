@@ -106,6 +106,8 @@ class SignInFromCommandLineTestCase(TestCase):
                 "webui",
                 "--mfa-provider",
                 "webui",
+                "--webui-url",
+                "http://nas.local:8080",
                 "--username",
                 "jdoe@example.com",
                 "--notification-email",
@@ -122,7 +124,6 @@ class SignInFromCommandLineTestCase(TestCase):
             return 0
 
         with (
-            mock.patch.dict("os.environ", {"ICLOUDPD_WEBUI_URL": "http://nas.local:8080"}),
             mock.patch("icloudpd.base.core_single_run", side_effect=sign_in),
             mock.patch("smtplib.SMTP") as smtp,
             mock.patch("icloudpd.base.time.sleep") as sleep,
@@ -177,11 +178,47 @@ class NotificationTextTestCase(TestCase):
     def test_code_in_console(self) -> None:
         self.assertIn("run the script manually", self._email())
 
+    def test_two_step_code_is_asked_in_the_terminal(self) -> None:
+        """2SA has no form in the web UI, so --mfa-provider webui doesn't change its email"""
+        global_config, user_configs = parse(
+            ["--mfa-provider", "webui", "--webui-url", "http://nas.local:8080"]
+            + ["--username", "jdoe@example.com"]
+            + ["--password", "password1", "--notification-email", "jdoe@example.com"]
+            + ["--auth-only"]
+        )
+        emails: list[str] = []
+
+        def request_code(*_: Any) -> None:
+            emails.extend(call.args[2] for call in smtp().sendmail.call_args_list)
+
+        with (
+            mock.patch(
+                "icloudpd.authentication.PyiCloudService",
+                return_value=mock.Mock(requires_2fa=False, requires_2sa=True),
+            ),
+            mock.patch("icloudpd.authentication.request_2sa", side_effect=request_code) as request,
+            mock.patch("smtplib.SMTP") as smtp,
+        ):
+            _process_all_users_once(global_config, user_configs, setup_logger(), StatusExchange())
+
+        request.assert_called_once()
+        self.assertEqual(len(emails), 1)
+        self.assertIn("run the script manually", emails[0])
+        self.assertNotIn("web UI", emails[0])
+        self.assertNotIn("nas.local", emails[0])
+
     def test_webui_url_is_on_its_own_line(self) -> None:
-        for kwargs in ({"password_needed": True}, {"webui": True}, {}):
-            with self.subTest(kwargs):
-                email = self._email(webui_url=" https://photos.example.com/ ", **kwargs)
+        for password_needed in (True, False):
+            with self.subTest(password_needed=password_needed):
+                email = self._email(
+                    webui=True,
+                    password_needed=password_needed,
+                    webui_url=" https://photos.example.com/ ",
+                )
                 self.assertTrue(email.endswith(".\n\nhttps://photos.example.com/"))
+
+    def test_no_link_when_the_code_is_asked_in_the_terminal(self) -> None:
+        self.assertNotIn("nas.local", self._email(webui_url="http://nas.local:8080"))
 
     def test_no_webui_url(self) -> None:
         for url in (None, "", " "):

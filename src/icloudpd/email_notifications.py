@@ -66,7 +66,7 @@ def send_2sa_notification(
 
     message_text = f"Hello,\n\n{reason}\n{action}"
     url = (webui_url or "").strip()
-    if url:
+    if webui and url:
         # on a line of its own, so that mail programs make exactly the address clickable
         message_text += f"\n\n{url}"
 
